@@ -19,7 +19,7 @@ export const ThankYouScreen: React.FC<ThankYouScreenProps> = ({ onStartOver }) =
       <p className="thankyou-message">
         Your image has been successfully downloaded.
         <br />
-        We hope you enjoyed using Pencil2Ink!
+        We hope you enjoyed using UpscaleMe!
       </p>
 
       <button className="btn-restart" onClick={onStartOver}>

@@ -1,5 +1,5 @@
 # fly.toml app configuration file
-app = 'pencil2ink'
+app = 'upscaleme'
 primary_region = 'lax'
 
 [build]

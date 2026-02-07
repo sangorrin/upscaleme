@@ -45,7 +45,7 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
 
   return (
     <div className="comparison-container">
-      <h2 className="comparison-title">Your Inked Image is Ready!</h2>
+      <h2 className="comparison-title">Your Upscaled Image is Ready!</h2>
 
       <div
         className="comparison-slider"
@@ -57,8 +57,8 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
       >
         {/* After Image (Full) */}
         <div className="image-container">
-          <img src={afterImage} alt="After" className="comparison-image" />
-          <div className="image-label after-label">After</div>
+          <img src={afterImage} alt="Upscaled" className="comparison-image" />
+          <div className="image-label after-label">Upscaled</div>
         </div>
 
         {/* Before Image (Clipped) */}
@@ -66,8 +66,8 @@ export const ImageComparison: React.FC<ImageComparisonProps> = ({
           className="image-container before-container"
           style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
         >
-          <img src={beforeImage} alt="Before" className="comparison-image" />
-          <div className="image-label before-label">Before</div>
+          <img src={beforeImage} alt="Original" className="comparison-image" />
+          <div className="image-label before-label">Original</div>
         </div>
 
         {/* Slider Handle */}

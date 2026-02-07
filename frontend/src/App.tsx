@@ -13,10 +13,12 @@ function App() {
   const [originalImage, setOriginalImage] = useState<string>('');
   const [processedImage, setProcessedImage] = useState<string>('');
   const [error, setError] = useState<string>('');
+  const [upscaleRatio, setUpscaleRatio] = useState<'1' | '2'>('1'); // '1' = 2x, '2' = 4x
 
-  const handleUploadSuccess = (newJobId: string, imageDataUrl: string) => {
+  const handleUploadSuccess = (newJobId: string, imageDataUrl: string, ratio: '1' | '2') => {
     setJobId(newJobId);
     setOriginalImage(imageDataUrl);
+    setUpscaleRatio(ratio);
     setState('processing');
     setError('');
   };
@@ -39,7 +41,8 @@ function App() {
     // Create download link
     const link = document.createElement('a');
     link.href = processedImage;
-    link.download = 'inked_image.png';
+    const ratio = upscaleRatio === '1' ? '2x' : '4x';
+    link.download = `upscaled_${ratio}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -59,6 +62,7 @@ function App() {
     setOriginalImage('');
     setProcessedImage('');
     setError('');
+    setUpscaleRatio('1');
     setState('upload');
   };
 

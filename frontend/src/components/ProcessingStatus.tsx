@@ -79,7 +79,7 @@ export const ProcessingStatus: React.FC<ProcessingStatusProps> = ({
 
   return (
     <div className="processing-container">
-      <h2 className="processing-title">Processing Your Image</h2>
+      <h2 className="processing-title">Upscaling Your Image</h2>
 
       <div className="progress-circle">
         <svg className="progress-ring" width="200" height="200">

@@ -8,7 +8,7 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 echo -e "${BLUE}╔════════════════════════════════════════╗${NC}"
-echo -e "${BLUE}║       Pencil2Ink Development           ║${NC}"
+echo -e "${BLUE}║         UpscaleMe Development          ║${NC}"
 echo -e "${BLUE}╚════════════════════════════════════════╝${NC}"
 echo ""
 
@@ -24,7 +24,7 @@ echo -e "${GREEN}✓ Found .env file${NC}"
 # Build the development image
 echo ""
 echo -e "${BLUE}Building Docker image...${NC}"
-docker build -f Dockerfile -t pencil2ink-dev .
+docker build -f Dockerfile -t upscaleme-dev .
 
 # Run the container
 echo ""
@@ -67,4 +67,4 @@ docker run --rm -it \
   -p 8000:8000 \
   -v "$(pwd)/backend:/app/backend" \
   -v "$(pwd)/.env:/app/.env:ro" \
-  pencil2ink-dev
+  upscaleme-dev

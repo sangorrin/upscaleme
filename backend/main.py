@@ -1,4 +1,4 @@
-"""Pencil2Ink Backend API"""
+"""UpscaleMe Backend API"""
 # pylint: disable=broad-exception-caught
 import os
 import time
@@ -9,7 +9,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any, Union
 
-from fastapi import FastAPI, File, UploadFile
+from fastapi import FastAPI, File, UploadFile, Form
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -38,13 +38,15 @@ if not TAMS_URL or not TAMS_APP_ID or not PRIVATE_KEY_PEM:
 # In-memory job storage
 jobs: dict[str, dict[str, Any]] = {}
 
-# Model configuration
-INKIFY_LORA_ID = "920889236046011951"
-BASE_MODEL_ID = "879112449935019302"  # flux1-dev-kontext_fp8_scaled
+# Upscaler Workflow Template Configuration
+UPSCALER_TEMPLATE_ID = "949976992252475227"
+NODE_ID_IMAGE = "10"  # Input image node
+NODE_ID_UPSCALE_RATIO = "22"  # Upscale ratio selection (1=2x, 2=4x)
+NODE_ID_FILENAME_PREFIX = "17"  # Output filename prefix
 
 # Initialize FastAPI
 app = FastAPI(
-    title="Pencil2Ink API",
+    title="UpscaleMe API",
     version="1.0.0",
     docs_url=None,
     redoc_url=None,
@@ -72,21 +74,24 @@ def validate_image(file_bytes: bytes) -> tuple[bool, Union[str, dict[str, int]]]
         (True, {"width": int, "height": int}) if valid
         (False, "error message") if invalid
     """
-    # Check file size
-    if len(file_bytes) > 5 * 1024 * 1024:
-        return False, "File size must be under 5 MB"
+    # Check file size (increased to 10MB for upscaling)
+    if len(file_bytes) > 10 * 1024 * 1024:
+        return False, "File size must be under 10 MB"
 
     try:
         img = Image.open(BytesIO(file_bytes))
 
         # Check format
-        if img.format not in ['JPEG', 'PNG']:
-            return False, "Only JPG and PNG formats allowed"
+        if img.format not in ['JPEG', 'PNG', 'WEBP']:
+            return False, "Only JPG, PNG, and WebP formats allowed"
 
-        # Check dimensions
+        # Check dimensions (lower resolution for upscaling input)
         width, height = img.size
-        if width > 3840 or height > 2160:
-            return False, "Image dimensions must be under 3840×2160px"
+        if width > 2048 or height > 2048:
+            return False, "Input image dimensions must be under 2048×2048px"
+
+        if width < 64 or height < 64:
+            return False, "Input image too small (minimum 64x64px)"
 
         return True, {"width": width, "height": height}
     except Exception as e:
@@ -94,9 +99,16 @@ def validate_image(file_bytes: bytes) -> tuple[bool, Union[str, dict[str, int]]]
 
 
 @app.post("/api/upload")
-async def upload_image(file: UploadFile = File(...)):
+async def upload_image(
+    file: UploadFile = File(...),
+    upscale_ratio: str = Form("1")  # "1" for 2x, "2" for 4x
+):
     """
-    Upload a pencil sketch image and create a conversion job.
+    Upload an image and create an upscaling job.
+
+    Args:
+        file: Image file to upscale
+        upscale_ratio: "1" for 2x upscaling, "2" for 4x upscaling
 
     Returns:
         {"status": "success", "job_id": "uuid"} or
@@ -165,56 +177,34 @@ async def upload_image(file: UploadFile = File(...)):
                     "message": f"Failed to upload image: {put_response.text}"
                 }
 
-            print("\n=== Step 3: Creating img2img job ===")
-            # Step 3: Create img2img job
+            print("\n=== Step 3: Creating workflow template job ===")
+            # Step 3: Create workflow template job for upscaling
             job_request_id = hashlib.md5(str(int(time.time())).encode()).hexdigest()
             job_data = {
-                "request_id": job_request_id,
-                "stages": [
-                    {
-                        "type": "INPUT_INITIALIZE",
-                        "inputInitialize": {
-                            "seed": 1300163161,
-                            "image_resource_id": resource_id,
-                            "count": 1
+                "requestId": job_request_id,
+                "templateId": UPSCALER_TEMPLATE_ID,
+                "fields": {
+                    "fieldAttrs": [
+                        {
+                            "nodeId": NODE_ID_IMAGE,
+                            "fieldName": "image",
+                            "fieldValue": resource_id
+                        },
+                        {
+                            "nodeId": NODE_ID_UPSCALE_RATIO,
+                            "fieldName": "select",
+                            "fieldValue": upscale_ratio
+                        },
+                        {
+                            "nodeId": NODE_ID_FILENAME_PREFIX,
+                            "fieldName": "filename_prefix",
+                            "fieldValue": "upscaled"
                         }
-                    },
-                    {
-                        "type": "DIFFUSION",
-                        "diffusion": {
-                            "width": img_info["width"],
-                            "height": img_info["height"],
-                            "prompts": [{
-                                "text": (
-                                    "inkify, convert pencils to clean black ink, "
-                                    "fill X-marked regions solid black, remove paper texture"
-                                )
-                            }],
-                            "negativePrompts": [{
-                                "text": "color image, watercolor, blur, noise, pencil lines, grey"
-                            }],
-                            "sd_model": BASE_MODEL_ID,
-                            "sdVae": "Automatic",
-                            "sampler": "Euler",
-                            "steps": 20,
-                            "cfg_scale": 2,
-                            "guidance": 3.5,
-                            "denoisingStrength": 0.5,
-                            "clip_skip": 2,
-                            "lora": {
-                                "items": [{
-                                    "loraModel": INKIFY_LORA_ID,
-                                    "weight": 0.80
-                                }]
-                            }
-                        }
-                    }
-                ]
+                    ]
+                }
             }
 
-            # Step 3: Create img2img job
-            job_request_id = hashlib.md5(str(int(time.time())).encode()).hexdigest()
-            job_path = "/v1/jobs"
+            job_path = "/v1/jobs/workflow/template"
             job_body = json.dumps(job_data, separators=(',', ':'))
             job_auth_header = generate_signature(
                 "POST",
@@ -317,25 +307,42 @@ async def get_status(job_id: str):
             if status in ["SUBMITTED", "PENDING"]:
                 progress = 0
                 message = "Initializing..."
+            elif status == "CREATED":
+                progress = 5
+                message = "Job created..."
             elif status == "WAITING":
                 progress = 10
                 if "waitingInfo" in job:
-                    message = job["waitingInfo"].get("message", "Waiting...")
+                    waiting_info = job["waitingInfo"]
+                    queue_rank = waiting_info.get("queueRank", "?")
+                    queue_len = waiting_info.get("queueLen", "?")
+                    message = f"In queue: position {queue_rank}/{queue_len}"
                 else:
-                    message = "Waiting..."
+                    message = "Waiting in queue..."
             elif status == "RUNNING":
-                if "runningInfo" in job and "progress" in job["runningInfo"]:
-                    progress = job["runningInfo"]["progress"]
+                # Check for workflow progress
+                if "runningInfo" in job:
+                    running_info = job["runningInfo"]
+                    if "workflowFinishItem" in running_info:
+                        workflow_progress = running_info["workflowFinishItem"].get("progress", 50)
+                        progress = workflow_progress
+                        message = "Upscaling..."
+                    elif "progress" in running_info:
+                        progress = running_info["progress"]
+                        message = "Upscaling..."
+                    else:
+                        progress = 50
+                        message = "Upscaling..."
                 else:
                     progress = 50
-                message = "Processing..."
+                    message = "Upscaling..."
             elif status == "SUCCESS":
                 progress = 100
                 message = "Completed!"
             elif status == "FAILED":
                 progress = 0
-                if "failInfo" in job:
-                    message = job["failInfo"].get("message", "Processing failed")
+                if "failedInfo" in job:
+                    message = job["failedInfo"].get("reason", "Processing failed")
                 else:
                     message = "Processing failed"
             else:
@@ -429,7 +436,7 @@ async def download_image(job_id: str):
                 content=image_response.content,
                 media_type="image/png",
                 headers={
-                    "Content-Disposition": 'attachment; filename="inked_image.png"'
+                    "Content-Disposition": 'attachment; filename="upscaled_image.png"'
                 }
             )
 

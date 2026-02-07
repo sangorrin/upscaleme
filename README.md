@@ -1,8 +1,8 @@
-# Pencil2Ink 🎨
+# UpscaleMe 🚀
 
-Convert pencil sketches to clean inked images using AI.
+Upscale your low-resolution images with AI.
 
-A web application that uses the TAMS/Tensor.art API with a custom-trained LoRA model to transform pencil drawings into professional inked artwork.
+A web application that uses the TAMS/Tensor.art API with the 4x-Ultrasharp upscaler workflow template to enhance image resolution while preserving quality.
 
 ![Demo](https://img.shields.io/badge/Status-Production%20Ready-green)
 ![Python](https://img.shields.io/badge/Python-3.14-blue)
@@ -11,17 +11,19 @@ A web application that uses the TAMS/Tensor.art API with a custom-trained LoRA m
 ## ✨ Features
 
 - 🎯 **Drag-and-drop** image upload interface
-- ⚡ **Real-time** processing status with progress tracking
+- ⚡ **2x and 4x** upscaling options
+- 📊 **Real-time** processing status with progress tracking
 - 🔄 **Interactive** before/after comparison slider
-- 📥 **One-click** download of processed images
+- 📥 **One-click** download of upscaled images
 - 🎨 **Clean UI** with smooth animations
 - 🐳 **Docker** ready for easy deployment
 
 ## 📋 Image Requirements
 
-- **Format:** JPG or PNG only
-- **Max file size:** 5 MB
-- **Max dimensions:** 3840 x 2160
+- **Format:** JPG, PNG, or WebP
+- **Max file size:** 10 MB
+- **Max dimensions:** 2048 x 2048 (input)
+- **Min dimensions:** 64 x 64
 
 ## 🚀 Quick Start (Local Development)
 
@@ -33,8 +35,8 @@ A web application that uses the TAMS/Tensor.art API with a custom-trained LoRA m
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/sangorrin/pencil2ink.git
-cd pencil2ink
+git clone https://github.com/sangorrin/upscaleme.git
+cd upscaleme
 ```
 
 ### 2. Create Environment File
@@ -76,7 +78,7 @@ Builds and runs the Docker container with volume mounts and hot-reload for backe
 
 Build the Docker image:
 ```bash
-docker build -t pencil2ink .
+docker build -t upscaleme .
 ```
 
 Run the container:
@@ -87,7 +89,7 @@ docker run -p 8000:8000 \
   -e PRIVATE_KEY_PEM="-----BEGIN PRIVATE KEY-----
 your_private_key_here
 -----END PRIVATE KEY-----" \
-  pencil2ink
+  upscaleme
 ```
 
 Access at http://localhost:8000
@@ -181,13 +183,13 @@ fly ssh console
 - **CSS3** - Animations and styling
 
 ### AI Model
-- **Inkify LoRA** (Model ID: 920889236046011951)
-- **Base Model:** flux1-dev-kontext_fp8_scaled (879112449935019302)
+- **4x-Ultrasharp Upscaler** - Workflow Template (ID: 949976992252475227)
+- **Upscaling Options:** 2x and 4x magnification
 
 ## 📁 Project Structure
 
 ```
-pencil2ink/
+upscaleme/
 ├── backend/
 │   ├── main.py              # FastAPI app with 3 endpoints
 │   ├── signature.py         # TAMS API authentication
@@ -207,9 +209,11 @@ pencil2ink/
 ## 🔌 API Endpoints
 
 ### `POST /api/upload`
-Upload a pencil sketch image and create a conversion job.
+Upload an image and create an upscaling job.
 
-**Request:** `multipart/form-data` with image file
+**Request:** `multipart/form-data` with:
+- `file`: Image file
+- `upscale_ratio`: "1" for 2x, "2" for 4x
 
 **Response:**
 ```json
@@ -220,7 +224,7 @@ Upload a pencil sketch image and create a conversion job.
 ```
 
 ### `GET /api/status/{job_id}`
-Get the status of a conversion job.
+Get the status of an upscaling job.
 
 **Response:**
 ```json
@@ -233,7 +237,7 @@ Get the status of a conversion job.
 ```
 
 ### `GET /api/download/{job_id}`
-Download the converted inked image.
+Download the upscaled image.
 
 **Response:** Image binary (PNG)
 
@@ -251,7 +255,7 @@ MIT License - See [LICENSE](LICENSE) file
 ## 🙏 Acknowledgments
 
 - Powered by [TAMS/Tensor.art API](https://tensorart.cloud)
-- Custom Inkify LoRA model for pencil-to-ink conversion
+- 4x-Ultrasharp upscaler workflow template
 
 ## 🐛 Troubleshooting
 

@@ -2,19 +2,20 @@ import React, { useState, useRef } from 'react';
 import './ImageUploader.css';
 
 interface ImageUploaderProps {
-  onUploadSuccess: (jobId: string, originalImage: string) => void;
+  onUploadSuccess: (jobId: string, originalImage: string, ratio: '1' | '2') => void;
   onError: (message: string) => void;
 }
 
 export const ImageUploader: React.FC<ImageUploaderProps> = ({ onUploadSuccess, onError }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [upscaleRatio, setUpscaleRatio] = useState<'1' | '2'>('1'); // '1' = 2x, '2' = 4x
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const validateFile = (file: File): string | null => {
     // Check file type
-    if (!['image/jpeg', 'image/png'].includes(file.type)) {
-      return 'Only JPG and PNG images are supported';
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      return 'Only JPG, PNG, and WebP images are supported';
     }
     return null;
   };
@@ -26,8 +27,10 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onUploadSuccess, o
 
       img.onload = () => {
         URL.revokeObjectURL(url);
-        if (img.width > 3840 || img.height > 2160) {
-          resolve('Image dimensions must be under 3840×2160px');
+        if (img.width > 2048 || img.height > 2048) {
+          resolve('Input image dimensions must be under 2048×2048px');
+        } else if (img.width < 64 || img.height < 64) {
+          resolve('Input image too small (minimum 64×64px)');
         } else {
           resolve(null);
         }
@@ -118,9 +121,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onUploadSuccess, o
     }
 
     // Dimension and size validation: attempt to resize if needed
-    const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
-    const MAX_W = 3840;
-    const MAX_H = 2160;
+    const MAX_BYTES = 10 * 1024 * 1024; // 10 MB for upscaling
+    const MAX_W = 2048; // Lower resolution input for upscaling
+    const MAX_H = 2048;
 
     let uploadFile: File = file;
     const dimensionError = await validateImageDimensions(file);
@@ -132,7 +135,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onUploadSuccess, o
 
         // If resized still exceeds byte limit, fail (could implement progressive compression)
         if (resized.size > MAX_BYTES) {
-          onError('Resized image still exceeds 5 MB');
+          onError('Resized image still exceeds 10 MB');
           return;
         }
 
@@ -149,6 +152,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onUploadSuccess, o
       // Create form data
       const formData = new FormData();
       formData.append('file', uploadFile);
+      formData.append('upscale_ratio', upscaleRatio);
 
       // Upload to backend
       const response = await fetch('/api/upload', {
@@ -162,7 +166,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onUploadSuccess, o
         // Create data URL for preview
         const reader = new FileReader();
         reader.onload = (e) => {
-          onUploadSuccess(data.job_id, e.target?.result as string);
+          onUploadSuccess(data.job_id, e.target?.result as string, upscaleRatio);
         };
         reader.readAsDataURL(uploadFile);
       } else {
@@ -208,8 +212,25 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onUploadSuccess, o
 
   return (
     <div className="uploader-container">
-      <h1 className="title">Pencil2Ink</h1>
-      <p className="subtitle">Convert your pencil sketches to clean inked images</p>
+      <h1 className="title">UpscaleMe</h1>
+      <p className="subtitle">Upscale your low-resolution images with AI</p>
+
+      <div className="ratio-selector">
+        <button
+          className={`ratio-btn ${upscaleRatio === '1' ? 'active' : ''}`}
+          onClick={() => setUpscaleRatio('1')}
+          disabled={isUploading}
+        >
+          2x Upscale
+        </button>
+        <button
+          className={`ratio-btn ${upscaleRatio === '2' ? 'active' : ''}`}
+          onClick={() => setUpscaleRatio('2')}
+          disabled={isUploading}
+        >
+          4x Upscale
+        </button>
+      </div>
 
       <div
         className={`drop-zone ${isDragging ? 'dragging' : ''} ${isUploading ? 'uploading' : ''}`}
@@ -221,7 +242,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onUploadSuccess, o
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png"
+          accept="image/jpeg,image/png,image/webp"
           onChange={handleFileSelect}
           style={{ display: 'none' }}
         />
@@ -244,7 +265,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onUploadSuccess, o
             <p className="drop-text">
               <span className="drop-highlight">Click to upload</span> or drag and drop
             </p>
-            <p className="drop-hint">JPG or PNG • Max 5 MB • Max 3840×2160px</p>
+            <p className="drop-hint">JPG, PNG or WebP • Max 10 MB • Max 2048×2048px</p>
           </>
         )}
       </div>
