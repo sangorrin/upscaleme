@@ -1,4 +1,8 @@
-# fly.toml app configuration file
+# fly.toml app configuration file generated for upscaleme on 2026-02-07T22:56:34+01:00
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
 app = 'upscaleme'
 primary_region = 'lax'
 
