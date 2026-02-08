@@ -40,18 +40,33 @@
   backdrop-filter: blur(10px);
 }
 
-.ratio-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.5);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+/* Remove default focus outline */
+.ratio-btn:focus {
+  outline: none;
 }
 
-.ratio-btn.active {
+@media (hover: hover) {
+  .ratio-btn:hover:not(:disabled):not(.active) {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.5);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+}
+
+.ratio-btn:active:not(:disabled):not(.active) {
+  transform: scale(0.98);
+}
+
+/* Active state - higher specificity to override focus/hover */
+.ratio-btn.active,
+.ratio-btn.active:focus,
+.ratio-btn.active:hover {
   background: white;
   color: #667eea;
   border-color: white;
   box-shadow: 0 4px 20px rgba(255, 255, 255, 0.3);
+  transform: none;
 }
 
 .ratio-btn:disabled {

@@ -218,14 +218,22 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onUploadSuccess, o
       <div className="ratio-selector">
         <button
           className={`ratio-btn ${upscaleRatio === '1' ? 'active' : ''}`}
-          onClick={() => setUpscaleRatio('1')}
+          onClick={(e) => {
+            setUpscaleRatio('1');
+            e.currentTarget.blur();
+          }}
+          onTouchEnd={(e) => e.currentTarget.blur()}
           disabled={isUploading}
         >
           2x Upscale
         </button>
         <button
           className={`ratio-btn ${upscaleRatio === '2' ? 'active' : ''}`}
-          onClick={() => setUpscaleRatio('2')}
+          onClick={(e) => {
+            setUpscaleRatio('2');
+            e.currentTarget.blur();
+          }}
+          onTouchEnd={(e) => e.currentTarget.blur()}
           disabled={isUploading}
         >
           4x Upscale
